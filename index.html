@@ -17,11 +17,24 @@
 <meta name="apple-mobile-web-app-title" content="Scripture Hunt">
 <meta name="description" content="A free Bible word hunt. Find the words hidden inside a King James verse — 600 puzzles, no download, works offline.">
 <link rel="canonical" href="https://scripturehunt.com/">
-<script>(function(){if(location.hostname==="scripture-hunt.pages.dev"){location.replace("https://scripturehunt.com"+location.pathname+location.search);}})();</script>
+<script>(function(){var h=location.hostname;
+// The pages.dev host must never compete with the canonical domain: a visitor is moved here, and a
+// crawler that does not run the redirect is told noindex, so the same content cannot be indexed twice.
+if(h==="scripture-hunt.pages.dev"){
+  var m=document.createElement("meta");m.name="robots";m.content="noindex,follow";
+  document.head.appendChild(m);
+  location.replace("https://scripturehunt.com"+location.pathname+location.search);
+}})();</script>
 <meta property="og:title" content="Scripture Hunt — Bible word hunt">
 <meta property="og:description" content="Find the words hidden inside a King James verse. 600 free puzzles, playable in the browser.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://scripturehunt.com/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Scripture Hunt — Bible word hunt">
+<meta name="twitter:description" content="Find the words hidden inside a King James verse. 600 free puzzles, playable in the browser.">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"Scripture Hunt","url":"https://scripturehunt.com/","applicationCategory":"GameApplication","operatingSystem":"Any (web browser)","description":"A free Bible word hunt. Find the words hidden inside a King James verse.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isAccessibleForFree":true}
+</script>
 <style>
   :root{
     --bg:#12100e; --panel:#1c1917; --ink:#f5f1e8; --muted:#a8a29e;

@@ -19,7 +19,10 @@ SITE = "https://scripturehunt.com"
 # the canonical domain so both hosts never compete in the index. Kept inline and tiny: no extra
 # request, and the canonical link above still tells a crawler the right answer without running JS.
 REDIRECT = (
-    '<script>(function(){if(location.hostname==="scripture-hunt.pages.dev"){'
+    '<script>(function(){var h=location.hostname;'
+    'if(h==="scripture-hunt.pages.dev"){'
+    'var m=document.createElement("meta");m.name="robots";m.content="noindex,follow";'
+    'document.head.appendChild(m);'
     'location.replace("https://scripturehunt.com"+location.pathname+location.search);}})();</script>'
 )
 
@@ -73,6 +76,8 @@ def page_html(p, prev_p, next_p, index):
 <meta property="og:description" content="{html.escape(desc)}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{SITE}/v/{slugify(ref)}/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{html.escape(ref)} — Scripture Hunt">
 <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <style>
@@ -179,7 +184,7 @@ def build_index(puzzles):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(title)}</title>
 <meta name="description" content="Every Bible verse in Scripture Hunt, grouped by book. Pick a passage and find the words hidden inside it.">
-<link rel="canonical" href="{SITE}/verses/">\n{REDIRECT}
+<link rel="canonical" href="{SITE}/verses/">\n{REDIRECT}\n<meta name="twitter:card" content="summary">\n<meta name="twitter:title" content="{html.escape(title)}">
 <meta name="theme-color" content="#12100e">
 <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
 <style>
