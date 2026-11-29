@@ -8,8 +8,8 @@
     "serve": "python3 -m http.server 8765",
     "build": "python3 tools/build_puzzles.py && python3 tools/build_verse_pages.py",
     "check": "python3 tools/check_puzzles.py",
-    "test": "node tests/webhook.test.mjs && node tests/track.test.mjs && node tests/journey.test.mjs",
-    "test:unit": "node tests/webhook.test.mjs && node tests/track.test.mjs",
+    "test": "node tests/webhook.test.mjs && node tests/middleware.test.mjs && node tests/track.test.mjs && node tests/journey.test.mjs",
+    "test:unit": "node tests/webhook.test.mjs && node tests/middleware.test.mjs && node tests/track.test.mjs",
     "test:journey": "node tests/journey.test.mjs"
   },
   "repository": {
