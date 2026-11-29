@@ -101,4 +101,12 @@ await test("GET rejects a malformed day", async () => {
   assert.equal(res.status, 400);
 });
 
+await test("counts the tried event", async () => {
+  const env = { ENTITLEMENTS: fakeKV() };
+  const res = await post({ event: "tried" }, env);
+  assert.equal(res.status, 200);
+  const keys = Object.keys(env.ENTITLEMENTS._dump());
+  assert.match(keys[0], /^stat:\d{4}-\d{2}-\d{2}:tried$/);
+});
+
 console.log(`\n${passed} tests passed`);

@@ -1,13 +1,14 @@
 /**
  * Behaviour counters (Cloudflare Pages Function).
  *
- * POST /api/track   { event: "started" | "finished" | "paywall" | "shared", ... }
+ * POST /api/track   { event: "started" | "tried" | "finished" | "paywall" | "shared", ... }
  *
  * Cloudflare Web Analytics reports page views and nothing else, so it cannot tell whether a
  * visitor played. These four counts are the smallest set that answers the only questions worth
  * asking later:
  *
  *   started  — a verse was dealt           (did anyone actually start?)
+ *   tried    — the first guess on a verse  (started-but-never-guessed is a different failure)
  *   finished — a verse was completed       (did they get through one?)
  *   paywall  — free verses ran out         (did they hit the ask?)
  *   shared   — the share button was used   (did anyone pass it on?)
@@ -19,7 +20,7 @@
  * trade for keeping the "store nothing about users" promise.
  */
 
-const ALLOWED = new Set(["started", "finished", "paywall", "shared"]);
+const ALLOWED = new Set(["started", "tried", "finished", "paywall", "shared"]);
 const CORS = {
   "cache-control": "no-store",
   "access-control-allow-origin": "*",

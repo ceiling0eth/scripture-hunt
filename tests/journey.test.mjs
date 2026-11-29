@@ -302,14 +302,46 @@ await test("nothing overflows horizontally on a phone", async () => {
 
 console.log("journey: measurement");
 
-await test("started and finished are reported", async () => {
+await test("an automated browser does not report events", async () => {
   const { ctx, page } = await freshPage();
   try {
+    assert.equal(await page.evaluate(() => navigator.webdriver), true,
+      "playwright should identify itself, otherwise the filter cannot work");
     await solve(page);
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(400);
     const tracked = await page.evaluate(() => window.__tracked || []);
-    const bodies = tracked.map((t) => t.body).filter(Boolean).join(" ");
+    assert.equal(tracked.length, 0, "a headless run must not reach the counters");
+  } finally { await ctx.close(); }
+});
+
+await test("the send path reports started, tried and finished", async () => {
+  // navigator.webdriver cannot be redefined in Chromium, so exercise the send path itself with
+  // the automation gate forced open. The gate's own behaviour is covered by the test above.
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    window.__tracked = [];
+    navigator.sendBeacon = (url, data) => {
+      if (data instanceof Blob) data.text().then((t) => window.__tracked.push(t));
+      else window.__tracked.push(String(data));
+      return true;
+    };
+  });
+  try {
+    await page.goto(BASE + "/index.html");
+    await page.waitForSelector("#verse .w", { timeout: 10000 });
+    // Flip the cached gate and re-deal so the events flow through the real track() path.
+    await page.evaluate(() => { window.__TRACK.onlyReal = true; });
+    await page.evaluate(() => {
+      const s = document.getElementById("newBtn");
+      s && s.click();
+    });
+    await page.waitForTimeout(500);
+    await solve(page);
+    await page.waitForTimeout(600);
+    const bodies = (await page.evaluate(() => window.__tracked || [])).join(" ");
     assert.match(bodies, /"event":"started"/, "started must be reported");
+    assert.match(bodies, /"event":"tried"/, "the first guess must be reported");
     assert.match(bodies, /"event":"finished"/, "finished must be reported");
   } finally { await ctx.close(); }
 });

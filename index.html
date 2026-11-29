@@ -219,6 +219,7 @@
   let puzzles = [], puzzle = null;
   let tokens = [];         // [{text, word|null, el}] — word = uppercase A-Z only, null for punctuation
   let remaining = 0, found = 0, hintsUsed = 0, wrongGuesses = 0, startedAt = 0, timerId = 0, finished = false;
+  let engaged = false;   // has this player guessed at least once on the current verse
 
   /* ---------- entitlements ----------
      Purchases are verified server-side: Stripe's webhook records the ref it was paid for, and the
@@ -333,8 +334,18 @@
         paywall  — someone ran out of free verses
         bought   — someone paid (recorded by the Stripe webhook, not here)
      Fire-and-forget: measurement must never break the game. */
+  // Automation and local runs must not distort the numbers: a headless browser reports
+  // navigator.webdriver, and a dev server is not a visitor. Without this every journey test and
+  // every verification pass looks like a player, and finished/started is meaningless.
+  // Wrapped in an object so a test can force it open; reading a plain const would be inlined.
+  const TRACK = window.__TRACK = {
+    onlyReal: !navigator.webdriver
+      && !/^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname),
+  };
+
   function track(name, props) {
     try {
+      if (!TRACK.onlyReal) return;
       const payload = JSON.stringify({ event: name, ...(props || {}) });
       const url = "/api/track";
       if (!navigator.sendBeacon?.(url, new Blob([payload], { type: "application/json" }))) {
@@ -414,6 +425,10 @@
     finished = false; hintsUsed = 0; found = 0; wrongGuesses = 0;
     remaining = p.words.length;
     tokens = buildTokens(p.text, p.words);
+    // "started" alone cannot tell a player apart from a page view. Pair it with the first guess
+    // and with every wrong guess: started -> tried is the leak that matters, since someone who
+    // never guesses never engaged with the mechanic at all.
+    engaged = false;
     track("started");
 
     refEl.textContent = p.ref;
@@ -530,8 +545,16 @@
     commitWord(hit);
   }
 
+  // Reached for every guess, right or wrong: one attempt per verse is the engagement signal.
+  function markTried() {
+    if (engaged) return;
+    engaged = true;
+    track("tried");
+  }
+
   // A wrong guess must be visible. Without this the player gets zero signal and is guessing blind.
   function wrongGuess(hit) {
+    markTried();
     const el = tokens[hit.firstWord].el;
     el.classList.add("miss");
     setTimeout(() => el.classList.remove("miss"), 420);
@@ -541,6 +564,7 @@
   }
 
   function commitWord(hit) {
+    markTried();
     const t = tokens[hit.firstWord];
     if (t.el.classList.contains("found")) { clearPick(); return; }   // already found
     if (alreadyFound(hit.word)) { setToast(`“${hit.word}” already found.`); clearPick(); return; }
