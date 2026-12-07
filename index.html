@@ -138,6 +138,9 @@ if(h==="scripture-hunt.pages.dev"){
   #ad .adbox{background:#0d0c0b; border:1px solid var(--line); border-radius:8px; padding:34px 16px;
              margin:16px 0; color:var(--muted); font-size:13px; letter-spacing:.16em; text-transform:uppercase}
   #adTimer{font-size:32px; color:var(--gold); font-variant-numeric:tabular-nums; margin:10px 0}
+  #dailyBtn{border-color:var(--gold-dim); color:var(--gold)}
+  #streakPill{color:var(--gold); border-color:var(--gold-dim)}
+  #streakPill[hidden]{display:none}
   .browse{margin-top:14px; text-align:center; font-size:13px}
   .browse a{color:var(--gold-dim); text-decoration:none}
   .browse a:hover{color:var(--gold); text-decoration:underline}
@@ -151,7 +154,9 @@ if(h==="scripture-hunt.pages.dev"){
     <h1>Scripture Hunt</h1>
     <div class="hud">
       <span class="pill" id="playsLeft">3 free today</span>
+      <span class="pill" id="streakPill" hidden></span>
       <span class="meta" id="clock">0:00</span>
+      <button id="dailyBtn" title="The same verse everyone gets today">Daily</button>
       <button id="hintBtn" title="Reveal one letter of an unfound word">Hint</button>
       <button id="newBtn">New</button>
     </div>
@@ -316,6 +321,9 @@ if(h==="scripture-hunt.pages.dev"){
     bonus: 0,            // extra plays earned by watching ads
     unlimited: false,
     hints: FREE_HINTS,
+    streak: 0,           // consecutive days with at least one finished verse
+    lastFinishDay: null, // the day of that last finish; used to extend or break the streak
+    dailyDone: null,     // the day whose shared puzzle the player has completed
   });
 
   function today() {
@@ -378,6 +386,21 @@ if(h==="scripture-hunt.pages.dev"){
   const playsLeft = () => state.unlimited ? Infinity : Math.max(0, FREE_PER_DAY + state.bonus - state.playedToday);
   const canPlay = () => playsLeft() > 0;
 
+  function renderStreak() {
+    const el = $("streakPill");
+    // Only worth showing once it exists; a "0 day streak" is discouraging noise on day one.
+    if (state.streak >= 2) {
+      el.textContent = `${state.streak}-day streak`;
+      el.hidden = false;
+    } else {
+      el.hidden = true;
+    }
+    // Mark the Daily button once today's shared puzzle is done, so it is clear there is
+    // nothing left to do there.
+    const done = state.dailyDone === utcDay();
+    $("dailyBtn").textContent = done ? "Daily ✓" : "Daily";
+  }
+
   function renderWallet() {
     const el = $("playsLeft");
     if (state.unlimited) {
@@ -400,9 +423,9 @@ if(h==="scripture-hunt.pages.dev"){
     return true;
   }
 
-  function requestPuzzle() {
+  function requestPuzzle(daily) {
     if (!spendPlay()) { openPaywall(); return false; }
-    nextPuzzle();
+    nextPuzzle(daily ? { daily: true } : undefined);
     return true;
   }
 
@@ -719,7 +742,23 @@ if(h==="scripture-hunt.pages.dev"){
     $("doneHints").textContent = hintsUsed === 0
       ? "No hints used."
       : `${hintsUsed} hint${hintsUsed > 1 ? "s" : ""} used.`;
+    recordStreak();
+    renderStreak();
     doneDlg.showModal();
+  }
+
+  // Finishing any verse on consecutive days builds the streak; a missed day resets it. The
+  // calendar gap is computed from local day strings, so it matches what the player sees.
+  function recordStreak() {
+    const todayStr = today();
+    if (state.lastFinishDay === todayStr) return;         // already counted today
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayStr = `${yesterday.getFullYear()}-${yesterday.getMonth() + 1}-${yesterday.getDate()}`;
+    state.streak = state.lastFinishDay === yesterdayStr ? state.streak + 1 : 1;
+    state.lastFinishDay = todayStr;
+    if (puzzle.ref === dailyPuzzle().ref) state.dailyDone = utcDay();
+    saveState();
   }
 
   // The static verse pages link here with ?verse=<slug>, so someone who clicked a search result
@@ -731,12 +770,34 @@ if(h==="scripture-hunt.pages.dev"){
     return puzzles.find((p) => norm(p.ref) === slug) || null;
   }
 
+  // A puzzle that is the same for everyone on a given UTC day. Wordle's whole trick: a shared
+  // answer makes "did you solve today's?" a thing people say to each other, which a random deal
+  // can never be. UTC so the boundary does not move with the visitor's timezone, and a hash of the
+  // date so the order is fixed without shipping a hand-written schedule.
+  function utcDay() {
+    const d = new Date();
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+  }
+
+  function dailyPuzzleIndex() {
+    const key = utcDay();
+    let h = 2166136261;                                  // FNV-1a, stable and tiny
+    for (let i = 0; i < key.length; i++) {
+      h ^= key.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0) % puzzles.length;
+  }
+
+  const dailyPuzzle = () => puzzles[dailyPuzzleIndex()];
+
   // Returns false when the player is out of free verses (the caller shows the paywall).
-  function nextPuzzle() {
+  function nextPuzzle(opts) {
     const wanted = puzzleFromUrl();
     // Drop the query so a reload does not pin the same verse forever.
     if (wanted) history.replaceState(null, "", location.pathname);
-    const p = wanted || puzzles[Math.floor(Math.random() * puzzles.length)];
+    // opt-in daily: the Daily button and the first deal of a new day land here
+    const p = wanted || (opts && opts.daily ? dailyPuzzle() : puzzles[Math.floor(Math.random() * puzzles.length)]);
     renderPuzzle(p);
     return true;
   }
@@ -744,6 +805,7 @@ if(h==="scripture-hunt.pages.dev"){
   /* ---------- wire up ---------- */
   $("hintBtn").addEventListener("click", useHint);
   $("newBtn").addEventListener("click", () => { if (!playBlocked()) requestPuzzle(); });
+  $("dailyBtn").addEventListener("click", () => { if (!playBlocked()) requestPuzzle(true); });
   $("againBtn").addEventListener("click", () => {
     doneDlg.close();
     if (!playBlocked()) requestPuzzle();
@@ -801,6 +863,7 @@ if(h==="scripture-hunt.pages.dev"){
       // A cached "unlimited" is only a UI hint; the server decides. Check once per launch.
       const entitled = justPaid || (await refreshEntitlement());
       renderWallet();
+      renderStreak();
       if (justPaid) {
         nextPuzzle();
         setToast(entitled ? "Unlimited unlocked. Thank you." : "Payment received — still confirming.", "good");
@@ -814,7 +877,9 @@ if(h==="scripture-hunt.pages.dev"){
       // daily allowance still applies the next time they ask for a random verse.
       if (puzzleFromUrl()) { nextPuzzle(); return; }
       if (!spendPlay()) { openPaywall(); return; }
-      nextPuzzle();
+      // The first verse of a session is the shared daily one, so two people opening the site on
+      // the same day are looking at the same puzzle.
+      nextPuzzle({ daily: true });
     })
     .catch((err) => {
       refEl.textContent = "Error";

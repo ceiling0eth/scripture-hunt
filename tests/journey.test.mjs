@@ -229,6 +229,80 @@ await test("a locally forged unlimited flag is dropped when the server disagrees
   } finally { await ctx.close(); }
 });
 
+console.log("journey: daily puzzle and streak");
+
+await test("the first deal is the shared daily puzzle, the same for everyone", async () => {
+  const a = await freshPage();
+  const b = await freshPage();
+  try {
+    const refA = await a.page.evaluate(() => document.getElementById("ref").textContent.trim());
+    const refB = await b.page.evaluate(() => document.getElementById("ref").textContent.trim());
+    assert.equal(refA, refB, "two visitors on the same day must see the same verse");
+    assert.ok(refA.length > 0);
+  } finally { await a.ctx.close(); await b.ctx.close(); }
+});
+
+await test("the Daily button deals that same puzzle again", async () => {
+  const { ctx, page } = await freshPage();
+  try {
+    const first = await page.evaluate(() => document.getElementById("ref").textContent.trim());
+    // New deals a random verse, which should differ from the daily one at least usually; then
+    // Daily must come back to it regardless.
+    await page.locator("#dailyBtn").click();
+    await page.waitForTimeout(400);
+    const back = await page.evaluate(() => document.getElementById("ref").textContent.trim());
+    assert.equal(back, first, "Daily must always return to the shared puzzle");
+  } finally { await ctx.close(); }
+});
+
+await test("finishing a verse starts a streak and marks the daily complete", async () => {
+  const { ctx, page } = await freshPage();
+  try {
+    assert.equal(await page.locator("#streakPill").isVisible(), false, "no streak noise on day one");
+    await solve(page);
+    await page.waitForTimeout(400);
+    const st = await page.evaluate(() => JSON.parse(localStorage.getItem("scripturehunt.v1")));
+    assert.equal(st.streak, 1, "the first finish starts the streak");
+    assert.equal(st.dailyDone !== null, true, "finishing the daily puzzle records it");
+    assert.match(await page.locator("#dailyBtn").textContent(), /Daily ✓/);
+  } finally { await ctx.close(); }
+});
+
+await test("a streak is kept across consecutive days and broken by a gap", async () => {
+  const { ctx, page } = await freshPage();
+  try {
+    // Yesterday counts as consecutive.
+    await page.evaluate(() => {
+      const d = new Date(); d.setDate(d.getDate() - 1);
+      const y = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+      const s = JSON.parse(localStorage.getItem("scripturehunt.v1"));
+      s.streak = 4; s.lastFinishDay = y;
+      localStorage.setItem("scripturehunt.v1", JSON.stringify(s));
+    });
+    await page.reload();
+    await page.waitForSelector("#verse .w", { timeout: 10000 });
+    await solve(page);
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("scripturehunt.v1")).streak), 5,
+      "yesterday plus today is five");
+
+    // A two-day gap resets it.
+    await page.evaluate(() => {
+      const d = new Date(); d.setDate(d.getDate() - 3);
+      const old = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+      const s = JSON.parse(localStorage.getItem("scripturehunt.v1"));
+      s.streak = 9; s.lastFinishDay = old;
+      localStorage.setItem("scripturehunt.v1", JSON.stringify(s));
+    });
+    await page.reload();
+    await page.waitForSelector("#verse .w", { timeout: 10000 });
+    await solve(page);
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("scripturehunt.v1")).streak), 1,
+      "a missed day restarts the count");
+  } finally { await ctx.close(); }
+});
+
 console.log("journey: mobile");
 
 await test("a touchscreen drag finds a word", async () => {
