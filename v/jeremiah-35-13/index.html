@@ -24,20 +24,23 @@
     padding:24px 16px calc(24px + env(safe-area-inset-bottom));}
   .wrap{max-width:680px;margin:0 auto}
   a{color:var(--gold);text-decoration:none} a:hover{text-decoration:underline}
-  h1{font-size:20px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-dim);
-     font-weight:600;margin:0 0 4px}
-  .verse{background:var(--panel);border:1px solid var(--line);border-radius:10px;
-          padding:20px;font-size:19px;margin:16px 0}
+  h1{font-size:22px;margin:0 0 4px;letter-spacing:.01em}
+  .note{font-size:14px;color:var(--muted);margin:8px 0}
+  h2{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:600}
+  .verse{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;font-size:16px}
   .words{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:16px 0}
-  .words h2{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:600}
-  code{background:#0d0c0b;border:1px solid var(--line);border-radius:4px;padding:2px 7px;
-        margin:0 4px 6px 0;display:inline-block;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+  code{background:rgba(212,169,78,.14);color:var(--gold);padding:2px 6px;border-radius:4px;font-size:14px}
+  .hint{font-size:13px;color:var(--muted);margin:12px 0 0}
+  .hint b{color:var(--gold);letter-spacing:.12em}
+  .facts{margin:16px 0}
+  .facts dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:14px}
+  .facts dt{color:var(--muted)}
+  .facts dd{margin:0}
   .cta{display:inline-block;background:var(--gold);color:#12100e;font-weight:600;
-        padding:12px 22px;border-radius:8px;margin:8px 0 20px}
-  .cta:hover{text-decoration:none;background:#e5bb5f}
-  nav{display:flex;gap:18px;flex-wrap:wrap;border-top:1px solid var(--line);
-       padding-top:16px;margin-top:24px;font-size:14px}
-  .note{color:var(--muted);font-size:13px}
+    padding:10px 18px;border-radius:8px;margin:8px 0 4px}
+  nav{font-size:14px;margin-top:18px;display:flex;flex-wrap:wrap;gap:16px}
+  .more{display:block;margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+  .more ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px}
 </style>
 </head>
 <body>
@@ -45,23 +48,37 @@
   <h1>Jeremiah 35:13 Word Search</h1>
   <p class="note">A free Bible word hunt — find the words hidden in this King James verse.</p>
 
-  <h2 style="font-size:15px;color:var(--muted);font-weight:600;margin:20px 0 0">The verse</h2>
+  <h2 style="margin-top:20px">The verse</h2>
   <div class="verse">Thus saith the LORD of hosts, the God of Israel; Go and tell the men of Judah and the inhabitants of Jerusalem, Will ye not receive instruction to hearken to my words? saith the LORD.</div>
 
   <div class="words">
     <h2>Words hidden in this verse</h2>
-    <p><code>HOSTS</code>, <code>RECEIVE</code>, <code>TELL</code>, <code>THUS</code>, <code>WORDS</code></p>
+    <p style="margin:0"><code>HOSTS</code>, <code>RECEIVE</code>, <code>TELL</code>, <code>THUS</code>, <code>WORDS</code></p>
+    <p class="hint">First letters, in order: <b>H R T T W</b></p>
+  </div>
+
+  <div class="facts">
+    <h2>About this puzzle</h2>
+    <dl>
+      <dt>Difficulty</dt><dd>Medium</dd>
+      <dt>Words to find</dt><dd>5</dd>
+      <dt>Verse length</dt><dd>35 words</dd>
+      <dt>Hidden share</dt><dd>14% of the verse</dd>
+      <dt>Longest word</dt><dd>Receive (7 letters)</dd>
+    </dl>
   </div>
 
   <a class="cta" href="/?verse=jeremiah-35-13">Play this verse &rarr;</a>
   <p class="note">Drag across a word to find it. Ten verses free every day, or unlock the
     whole thing for $1.99.</p>
 
+  <nav class="more"><h2>More from Jeremiah</h2><ul><li><a href="/v/jeremiah-10-10/">Jeremiah 10:10</a></li><li><a href="/v/jeremiah-11-4/">Jeremiah 11:4</a></li><li><a href="/v/jeremiah-15-16/">Jeremiah 15:16</a></li><li><a href="/v/jeremiah-17-1/">Jeremiah 17:1</a></li><li><a href="/v/jeremiah-17-19/">Jeremiah 17:19</a></li><li><a href="/v/jeremiah-1-11/">Jeremiah 1:11</a></li></ul></nav>
+
   <nav>
     <span><a href="/v/jeremiah-34-1/">&larr; Jeremiah 34:1</a></span><span><a href="/">Play a random verse</a></span><span><a href="/v/jeremiah-36-7/">Jeremiah 36:7 &rarr;</a></span>
   </nav>
   <p class="note" style="margin-top:18px">King James Version, public domain.</p>
 </div>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Game", "name": "Scripture Hunt — Jeremiah 35:13", "description": "Play a free Jeremiah 35:13 word search. 5 words are hidden in the verse — find them all in the browser, no download and no signup.", "url": "https://scripturehunt.com/v/jeremiah-35-13/", "isAccessibleForFree": true, "gameLocation": "https://scripturehunt.com/v/jeremiah-35-13/", "inLanguage": "en"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Game", "name": "Jeremiah 35:13 Word Search — Bible Word Game | Scripture Hunt", "url": "https://scripturehunt.com/v/jeremiah-35-13/", "gameLocation": "https://scripturehunt.com/v/jeremiah-35-13/", "description": "Play a free Jeremiah 35:13 word search. 5 words are hidden in the verse — find them all in the browser, no download and no signup.", "isAccessibleForFree": true}</script>
 </body>
 </html>

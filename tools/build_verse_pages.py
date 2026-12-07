@@ -27,6 +27,11 @@ REDIRECT = (
 )
 
 
+def book_of(ref):
+    """"1 Chronicles 15:28" -> "1 Chronicles", "Psalms 23:1" -> "Psalms"."""
+    return re.sub(r"\s+\d+:\d+$", "", ref)
+
+
 def slugify(ref):
     s = ref.lower().replace(":", "-").replace(" ", "-")
     return re.sub(r"[^a-z0-9-]", "", s)
@@ -39,7 +44,7 @@ def load():
     return puzzles
 
 
-def page_html(p, prev_p, next_p, index):
+def page_html(p, prev_p, next_p, index, siblings=(), book_name=""):
     ref = p["ref"]
     # Search Console showed these pages ranking around position 70 for bare references like
     # "james 3:13" — queries whose intent is reading the verse, which bible.com owns. The title
@@ -49,6 +54,32 @@ def page_html(p, prev_p, next_p, index):
     desc = (f"Play a free {ref} word search. {len(p['words'])} words are hidden in the verse — "
             f"find them all in the browser, no download and no signup.")
     words_html = ", ".join(f"<code>{html.escape(w)}</code>" for w in p["words"])
+
+    # Per-page facts. Without these, all 600 pages are one template with different text, which is
+    # what makes a page set read as machine-generated to both a search engine and a person.
+    toks = re.findall(r"[A-Za-z]+(?:['\u2019][A-Za-z]+)?", p["text"])
+    hidden = set(p["words"])
+    ratio = round(len(hidden) / len(toks) * 100)
+    longest = max(p["words"], key=len)
+    # Difficulty combines the hidden share with word length; both make the puzzle harder for a
+    # human. Cut points are the tertiles of the shipped set (scores run 6..40), so the three labels
+    # split the 600 puzzles roughly evenly instead of calling almost everything Easy.
+    score = ratio + (len(longest) - 5) * 4
+    difficulty = "Easy" if score < 22 else ("Medium" if score < 26 else "Tricky")
+    initials = " ".join(w[0] for w in p["words"])
+
+    # In-book links. Every verse already links to its neighbours, but those cross book boundaries;
+    # a small set from the same book gives a reader somewhere to go and gives a crawler a cluster
+    # that is topically coherent rather than a 600-page chain.
+    more = ""
+    if siblings:
+        items = "".join(
+            f'<li><a href="/v/{slugify(o["ref"])}/">{html.escape(o["ref"])}</a></li>'
+            for o in siblings
+        )
+        more = (f'<nav class="more"><h2>More from {html.escape(book_name)}</h2>'
+                f'<ul>{items}</ul></nav>')
+
     nav = []
     if prev_p:
         nav.append(f'<a href="/v/{slugify(prev_p["ref"])}/">&larr; {html.escape(prev_p["ref"])}</a>')
@@ -60,12 +91,11 @@ def page_html(p, prev_p, next_p, index):
     ld = json.dumps({
         "@context": "https://schema.org",
         "@type": "Game",
-        "name": f"Scripture Hunt — {ref}",
-        "description": desc,
+        "name": title,
         "url": f"{SITE}/v/{slugify(ref)}/",
-        "isAccessibleForFree": True,
         "gameLocation": f"{SITE}/v/{slugify(ref)}/",
-        "inLanguage": "en",
+        "description": desc,
+        "isAccessibleForFree": True,
     }, ensure_ascii=False)
 
     return f"""<!DOCTYPE html>
@@ -93,20 +123,23 @@ def page_html(p, prev_p, next_p, index):
     padding:24px 16px calc(24px + env(safe-area-inset-bottom));}}
   .wrap{{max-width:680px;margin:0 auto}}
   a{{color:var(--gold);text-decoration:none}} a:hover{{text-decoration:underline}}
-  h1{{font-size:20px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-dim);
-     font-weight:600;margin:0 0 4px}}
-  .verse{{background:var(--panel);border:1px solid var(--line);border-radius:10px;
-          padding:20px;font-size:19px;margin:16px 0}}
+  h1{{font-size:22px;margin:0 0 4px;letter-spacing:.01em}}
+  .note{{font-size:14px;color:var(--muted);margin:8px 0}}
+  h2{{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:600}}
+  .verse{{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;font-size:16px}}
   .words{{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:16px 0}}
-  .words h2{{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:600}}
-  code{{background:#0d0c0b;border:1px solid var(--line);border-radius:4px;padding:2px 7px;
-        margin:0 4px 6px 0;display:inline-block;font-family:ui-monospace,Menlo,monospace;font-size:13px}}
+  code{{background:rgba(212,169,78,.14);color:var(--gold);padding:2px 6px;border-radius:4px;font-size:14px}}
+  .hint{{font-size:13px;color:var(--muted);margin:12px 0 0}}
+  .hint b{{color:var(--gold);letter-spacing:.12em}}
+  .facts{{margin:16px 0}}
+  .facts dl{{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:14px}}
+  .facts dt{{color:var(--muted)}}
+  .facts dd{{margin:0}}
   .cta{{display:inline-block;background:var(--gold);color:#12100e;font-weight:600;
-        padding:12px 22px;border-radius:8px;margin:8px 0 20px}}
-  .cta:hover{{text-decoration:none;background:#e5bb5f}}
-  nav{{display:flex;gap:18px;flex-wrap:wrap;border-top:1px solid var(--line);
-       padding-top:16px;margin-top:24px;font-size:14px}}
-  .note{{color:var(--muted);font-size:13px}}
+    padding:10px 18px;border-radius:8px;margin:8px 0 4px}}
+  nav{{font-size:14px;margin-top:18px;display:flex;flex-wrap:wrap;gap:16px}}
+  .more{{display:block;margin-top:22px;border-top:1px solid var(--line);padding-top:16px}}
+  .more ul{{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px}}
 </style>
 </head>
 <body>
@@ -114,17 +147,31 @@ def page_html(p, prev_p, next_p, index):
   <h1>{html.escape(ref)} Word Search</h1>
   <p class="note">A free Bible word hunt — find the words hidden in this King James verse.</p>
 
-  <h2 style="font-size:15px;color:var(--muted);font-weight:600;margin:20px 0 0">The verse</h2>
+  <h2 style="margin-top:20px">The verse</h2>
   <div class="verse">{html.escape(p["text"])}</div>
 
   <div class="words">
     <h2>Words hidden in this verse</h2>
-    <p>{words_html}</p>
+    <p style="margin:0">{words_html}</p>
+    <p class="hint">First letters, in order: <b>{initials}</b></p>
+  </div>
+
+  <div class="facts">
+    <h2>About this puzzle</h2>
+    <dl>
+      <dt>Difficulty</dt><dd>{difficulty}</dd>
+      <dt>Words to find</dt><dd>{len(p["words"])}</dd>
+      <dt>Verse length</dt><dd>{len(toks)} words</dd>
+      <dt>Hidden share</dt><dd>{ratio}% of the verse</dd>
+      <dt>Longest word</dt><dd>{html.escape(longest.title())} ({len(longest)} letters)</dd>
+    </dl>
   </div>
 
   <a class="cta" href="/?verse={slugify(ref)}">Play this verse &rarr;</a>
   <p class="note">Drag across a word to find it. Ten verses free every day, or unlock the
     whole thing for $1.99.</p>
+
+  {more}
 
   <nav>
     {"".join(f"<span>{n}</span>" for n in nav)}
@@ -229,13 +276,20 @@ def main():
         shutil.rmtree(OUT)
     os.makedirs(OUT)
 
+    # Group by book first, so each page can link a few of its own book's passages.
+    by_book = {}
+    for pz in puzzles:
+        by_book.setdefault(book_of(pz["ref"]), []).append(pz)
+
     for i, p in enumerate(puzzles):
         prev_p = puzzles[i - 1] if i > 0 else None
         next_p = puzzles[i + 1] if i < len(puzzles) - 1 else None
+        book = book_of(p["ref"])
+        sibs = [o for o in by_book[book] if o["ref"] != p["ref"]][:6]
         d = os.path.join(OUT, slugify(p["ref"]))
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
-            f.write(page_html(p, prev_p, next_p, i))
+            f.write(page_html(p, prev_p, next_p, i, sibs, book))
 
     # The crawl path that does not depend on the sitemap.
     idx = os.path.join(ROOT, "verses")
