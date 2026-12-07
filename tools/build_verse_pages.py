@@ -41,8 +41,13 @@ def load():
 
 def page_html(p, prev_p, next_p, index):
     ref = p["ref"]
-    title = f"{ref} — Scripture Hunt"
-    desc = f"Find {len(p['words'])} hidden words in {ref}. A free Bible word-hunt puzzle, playable in the browser."
+    # Search Console showed these pages ranking around position 70 for bare references like
+    # "james 3:13" — queries whose intent is reading the verse, which bible.com owns. The title
+    # names the thing this page actually is (a word-search puzzle) so it competes for the much
+    # smaller "bible word search" style queries instead, where intent matches.
+    title = f"{ref} Word Search — Bible Word Game | Scripture Hunt"
+    desc = (f"Play a free {ref} word search. {len(p['words'])} words are hidden in the verse — "
+            f"find them all in the browser, no download and no signup.")
     words_html = ", ".join(f"<code>{html.escape(w)}</code>" for w in p["words"])
     nav = []
     if prev_p:
@@ -72,12 +77,12 @@ def page_html(p, prev_p, next_p, index):
 <meta name="description" content="{html.escape(desc)}">
 <link rel="canonical" href="{SITE}/v/{slugify(ref)}/">\n{REDIRECT}
 <meta name="theme-color" content="#12100e">
-<meta property="og:title" content="{html.escape(ref)} — Scripture Hunt">
+<meta property="og:title" content="{html.escape(title)}">
 <meta property="og:description" content="{html.escape(desc)}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{SITE}/v/{slugify(ref)}/">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="{html.escape(ref)} — Scripture Hunt">
+<meta name="twitter:title" content="{html.escape(title)}">
 <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <style>
@@ -106,10 +111,10 @@ def page_html(p, prev_p, next_p, index):
 </head>
 <body>
 <div class="wrap">
-  <h1>Scripture Hunt</h1>
-  <p class="note">A Bible word hunt — find the words hidden in the verse.</p>
+  <h1>{html.escape(ref)} Word Search</h1>
+  <p class="note">A free Bible word hunt — find the words hidden in this King James verse.</p>
 
-  <h2 style="font-size:15px;color:var(--muted);font-weight:600;margin:20px 0 0">{html.escape(ref)}</h2>
+  <h2 style="font-size:15px;color:var(--muted);font-weight:600;margin:20px 0 0">The verse</h2>
   <div class="verse">{html.escape(p["text"])}</div>
 
   <div class="words">
@@ -118,7 +123,7 @@ def page_html(p, prev_p, next_p, index):
   </div>
 
   <a class="cta" href="/?verse={slugify(ref)}">Play this verse &rarr;</a>
-  <p class="note">Drag across a word to find it. Three verses free every day, or unlock the
+  <p class="note">Drag across a word to find it. Ten verses free every day, or unlock the
     whole thing for $1.99.</p>
 
   <nav>
@@ -176,7 +181,7 @@ def build_index(puzzles):
             f"<ul>{items}</ul></section>"
         )
 
-    title = f"All {len(puzzles)} Bible word-hunt verses — Scripture Hunt"
+    title = f"All {len(puzzles)} Bible Word Search Puzzles — Scripture Hunt"
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>

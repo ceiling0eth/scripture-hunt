@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="google-site-verification" content="WMfkJoV9e-dEPE3X3w_RuVHNCYxx5JlqOCREyyZudX4">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Scripture Hunt — find the words hidden in the verse</title>
+<title>Scripture Hunt — Free Bible Word Search Game</title>
 
 <!-- PWA -->
 <link rel="manifest" href="/manifest.json">
@@ -25,12 +25,12 @@ if(h==="scripture-hunt.pages.dev"){
   document.head.appendChild(m);
   location.replace("https://scripturehunt.com"+location.pathname+location.search);
 }})();</script>
-<meta property="og:title" content="Scripture Hunt — Bible word hunt">
+<meta property="og:title" content="Scripture Hunt — Free Bible Word Search Game">
 <meta property="og:description" content="Find the words hidden inside a King James verse. 600 free puzzles, playable in the browser.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://scripturehunt.com/">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Scripture Hunt — Bible word hunt">
+<meta name="twitter:title" content="Scripture Hunt — Free Bible Word Search Game">
 <meta name="twitter:description" content="Find the words hidden inside a King James verse. 600 free puzzles, playable in the browser.">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebApplication","name":"Scripture Hunt","url":"https://scripturehunt.com/","applicationCategory":"GameApplication","operatingSystem":"Any (web browser)","description":"A free Bible word hunt. Find the words hidden inside a King James verse.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isAccessibleForFree":true}
@@ -347,12 +347,18 @@ if(h==="scripture-hunt.pages.dev"){
         paywall  — someone ran out of free verses
         bought   — someone paid (recorded by the Stripe webhook, not here)
      Fire-and-forget: measurement must never break the game. */
-  // Automation and local runs must not distort the numbers: a headless browser reports
-  // navigator.webdriver, and a dev server is not a visitor. Without this every journey test and
-  // every verification pass looks like a player, and finished/started is meaningless.
+  // Automation and local runs must not distort the numbers: a dev server is not a visitor, and
+  // neither is a controlled browser. navigator.webdriver alone is not enough — a Playwright
+  // instance launched without the automation flag reports false, so every verification pass was
+  // counted as a real player. These are the marks the drivers actually leave behind.
+  const AUTOMATED = navigator.webdriver === true
+    || !!window.__playwright || !!window.__puppeteer
+    || /HeadlessChrome|PhantomJS|puppeteer|playwright/i.test(navigator.userAgent)
+    || navigator.languages?.length === 0;
+
   // Wrapped in an object so a test can force it open; reading a plain const would be inlined.
   const TRACK = window.__TRACK = {
-    onlyReal: !navigator.webdriver
+    onlyReal: !AUTOMATED
       && !/^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname),
   };
 
